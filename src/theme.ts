@@ -27,7 +27,7 @@ export const fontChoice = "geometric";
  * Set to any CSS color (e.g. "#c2410c" or "rebeccapurple") to replace the
  * palette's accent with your own. Leave as null to use the palette's.
  */
-export const accentOverride: string | null = null;
+export const accentOverride: null;
 
 // ───────────────────────────────────────────────────────────────────────
 // The palettes. Each is a complete, coherent scheme with accessible
