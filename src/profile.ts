@@ -31,7 +31,8 @@ export const profile = {
   funFacts: [
     "I was in a comedic improv troupe during my four years of undergraduate study.",
     "I have never traveled outside the United States.",
-    "Baseball is my favorite sport.",]
+    "Baseball is my favorite sport.",
+  ],
 
   /** One decision you're proud of, in a sentence. */
   decisionImProudOf:
