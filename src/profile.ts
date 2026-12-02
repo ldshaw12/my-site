@@ -31,8 +31,7 @@ export const profile = {
   funFacts: [
     "I was in a comedic improv troupe during my four years of undergraduate study.",
     "I have never traveled outside the United States.",
-    "Baseball is my favorite sport."
-  ],
+    "Baseball is my favorite sport.",
 
   /** One decision you're proud of, in a sentence. */
   decisionImProudOf:
@@ -50,7 +49,7 @@ export const profile = {
    *   "class"          — your classmates and the professor (recommended)
    *   "professor-only" — just the professor
    */
-  rosterVisibility: "class"
+  rosterVisibility: "class",
 
   /** A one-line tagline for your home page. Make it yours. */
   tagline: "Insight today. Impact tomorrow.",
