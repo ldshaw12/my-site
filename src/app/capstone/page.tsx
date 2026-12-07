@@ -16,7 +16,7 @@ export default async function CapstonePage() {
     );
   }
   
-  const { problem, answer, candidates } = latest;
+  const { probe, answer, candidates } = latest;
   const recommended = candidates.find(c => c.id === answer.action);
   
   return (
@@ -35,7 +35,7 @@ export default async function CapstonePage() {
       
       <section className="mt-10">
         <h2 className="text-2xl font-bold">The latest game</h2>
-        <p className="mt-2 max-w-prose text-muted">{String(problem.scenario.narrative)}</p>
+        <p className="mt-2 max-w-prose text-muted">{String(probe.scenario.narrative)}</p>
       </section>
       
       <section className="mt-10">
