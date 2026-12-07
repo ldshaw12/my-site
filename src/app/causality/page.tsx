@@ -3,9 +3,6 @@ import { StratifiedComparison } from "@/components/causality/StratifiedCompariso
 import { loadLatest } from "@/lib/causality-store";
 
 export const metadata = { title: "Causality Audit" };
-
-// Freshness contract: re-render on every request, so the grader never sees
-// a cached copy from before your API answered.
 export const dynamic = "force-dynamic";
 
 const STRUCTURE_NAMES: Record<string, string> = {
@@ -17,22 +14,19 @@ const STRUCTURE_NAMES: Record<string, string> = {
 
 export default async function CausalityPage() {
   const latest = await loadLatest();
-
-  // Until the first probe arrives, keep the honest placeholder.
   if (!latest) {
     return (
       <ComingSoon
         lane={4}
         title="Causality Audit"
-        description="A service that tells forks from pipes from colliders, and knows when to stratify. Built after Lane 4."
+        description="A service that tells forks from pipes from colliders, and knows when to stratify."
       />
     );
   }
-
   const { probe, answer, summary } = latest;
   const ctx = probe.context;
   const structure = String(answer.structure);
-
+  
   return (
     <main className="mx-auto max-w-3xl px-6 py-14">
       <p className="text-sm font-semibold uppercase tracking-[0.2em] text-accent">
@@ -43,18 +37,13 @@ export default async function CausalityPage() {
           ? `Changing ${ctx.xLabel} would change ${ctx.yLabel}`
           : `Changing ${ctx.xLabel} would not change ${ctx.yLabel}`}
       </h1>
-      {/* TODO(yours): one sentence, your words, on what this service does. */}
       <p className="mt-4 max-w-prose text-muted">
-        My auditor reads a dataset and the story behind it, decides which causal structure
-        produced the data, and says whether the pattern is a cause or a coincidence. Every number
-        on this page comes from the same saved answer my API gave.
+        My auditor reads a dataset and the story behind it, decides which causal structure produced the data, and says whether the pattern is a cause or a coincidence. Every number on this page comes from the same saved answer my API gave.
       </p>
-
       <section className="mt-10">
         <h2 className="text-2xl font-bold">The latest audit</h2>
         <p className="mt-2 max-w-prose text-muted">{String(ctx.narrative)}</p>
       </section>
-
       <section className="mt-10">
         <h2 className="text-2xl font-bold">The verdict</h2>
         <ul className="mt-3 space-y-1 text-lg">
@@ -79,12 +68,11 @@ export default async function CausalityPage() {
           </li>
           <li>
             Advice:{" "}
-            <strong>{answer.advice === "stratify" ? `compare within each level of ${ctx.zLabel}` : `do not split the data by ${ctx.zLabel}`}</strong>
+            <strong>{answer.advice === "stratify" ? `compare within each level of ${ctx.zLabel}` : "do not stratify"}</strong>
           </li>
         </ul>
         <p className="mt-3 max-w-prose text-muted">{String(answer.reasoning)}</p>
       </section>
-
       <section className="mt-10">
         <h2 className="text-2xl font-bold">The evidence</h2>
         <StratifiedComparison
@@ -93,30 +81,22 @@ export default async function CausalityPage() {
           x1={String(ctx.x1)}
           yLabel={String(ctx.yLabel)}
         />
-        {/* TODO(yours): one or two sentences a manager could read: what the
-            comparison shows, and why the story about the third variable
-            decides which row to trust (Stations 4.4 and 4.5). */}
         <p className="mt-3 max-w-prose text-muted">
-          The top row compares the two groups over all the data. The rows below compare them
-          within each level of {String(ctx.zLabel)}. Which row to trust depends on the story about{" "}
-          {String(ctx.zLabel)}, not on which gap is bigger.
+          The top row compares the two groups over all the data. The rows below compare them within each level of {String(ctx.zLabel)}. Which row to trust depends on the story of {String(ctx.zLabel)}, not on which gap is bigger.
         </p>
       </section>
-
       <section className="mt-10">
         <h2 className="text-2xl font-bold">The causal structure</h2>
         <img
           data-causality="dag"
           src={`/images/causality/${structure}.png`}
-          alt={`DAG of ${STRUCTURE_NAMES[structure] ?? structure}: X is ${ctx.xLabel}, Z is ${ctx.zLabel}, Y is ${ctx.yLabel}.`}
+          alt={`DAG of ${STRUCTURE_NAMES[structure] ?? structure}`}
           className="mt-3 w-full max-w-md rounded-lg border border-line bg-white p-3"
         />
-        {/* TODO(yours): one sentence connecting the picture to the verdict:
-            which arrow (or missing arrow) makes it causal or not. */}
         <p className="mt-3 max-w-prose text-muted">
           {answer.causal
-            ? `Changing ${ctx.xLabel} changes ${ctx.yLabel}: an arrow runs from ${ctx.xLabel} to ${ctx.yLabel}, directly or through ${ctx.zLabel}.`
-            : `The gap between the ${ctx.xLabel} groups does not come from an arrow from ${ctx.xLabel} to ${ctx.yLabel}. It comes from ${ctx.zLabel}.`}
+            ? `Changing ${ctx.xLabel} changes ${ctx.yLabel}: an arrow runs from ${ctx.xLabel} to ${ctx.yLabel}.`
+            : `The gap between the ${ctx.xLabel} groups does not come from an arrow from ${ctx.xLabel}.`}
         </p>
       </section>
     </main>
