@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { saveLatest } from "@/lib/capstone-store";
 
 const RUNS = 10000;
-const DAYS = 7;
 
 function randomNormal(mean: number, std: number): number {
   let u = 0, v = 0;
@@ -14,13 +13,28 @@ function randomNormal(mean: number, std: number): number {
 
 export async function POST(req: Request) {
   const problem = await req.json().catch(() => null);
-  if (!problem || !problem.scenario || !Array.isArray(problem.candidates)) {
+  if (!problem || !problem.scenario || !Array.isArray(problem.candidates) || !problem.dag?.nodes) {
     return NextResponse.json({ error: "expected a JSON problem" }, { status: 400 });
   }
   
-  const limitVal = problem.limit.atLeast; // 1050
-  const maxChanceShort = problem.limit.maxChance; // 0.1
-  const candidatesList = problem.candidates; // List of candidates (e.g. qty-48, qty-66)
+  const limitVal = problem.limit.atLeast; // e.g., 1050
+  const maxChanceShort = problem.limit.maxChance; // e.g., 0.1
+  const candidatesList = problem.candidates;
+  
+  // Extract dynamic parameters from the scenario configuration
+  const params = problem.scenario.params;
+  const unitCost = params.unitCost; // e.g., 1.5
+  const salePrice = params.salePrice; // e.g., 5
+  const salvageValue = params.salvageValue ?? 0; // e.g., 0
+  const periodLength = params.periodLength ?? 7; // e.g., 7 days
+  
+  // Find node parameters from the DAG structure dynamically
+  const avgDemandNode = problem.dag.nodes.find((n: any) => n.id === "avg-demand");
+  const demandNode = problem.dag.nodes.find((n: any) => n.id === "demand");
+  
+  const avgDemandMean = Number(avgDemandNode.draw.mean);
+  const avgDemandSd = Number(avgDemandNode.draw.sd);
+  const demandSd = Number(demandNode.draw.sd);
   
   // Create arrays to hold profits for each candidate dynamically
   const profits: Record<string, number[]> = {};
@@ -30,18 +44,22 @@ export async function POST(req: Request) {
   
   // Run 10,000 simulations
   for (let r = 0; r < RUNS; r++) {
-    const avgDemand = randomNormal(54.3, 3.6);
+    // Draw avg-demand from Normal once per period
+    const avgDemand = randomNormal(avgDemandMean, avgDemandSd);
     const daily_demands: number[] = [];
-    for (let d = 0; d < DAYS; d++) {
-      daily_demands.push(randomNormal(avgDemand, 7.2));
+    for (let d = 0; d < periodLength; d++) {
+      daily_demands.push(randomNormal(avgDemand, demandSd));
     }
     
     candidatesList.forEach((c: any) => {
       // Extract quantity from candidate id (e.g., "qty-48" -> 48)
       const qty = parseInt(c.id.replace("qty-", ""), 10);
       let weekly_profit = 0;
-      for (let d = 0; d < DAYS; d++) {
-        weekly_profit += (5 * Math.min(daily_demands[d], qty)) - (1.5 * qty);
+      for (let d = 0; d < periodLength; d++) {
+        const demand = daily_demands[d];
+        const sold = Math.min(demand, qty);
+        const unsold = Math.max(qty - demand, 0);
+        weekly_profit += (salePrice * sold) + (salvageValue * unsold) - (unitCost * qty);
       }
       profits[c.id].push(weekly_profit);
     });
@@ -75,7 +93,6 @@ export async function POST(req: Request) {
   // Pick the recommended option: higher typical among those with chanceShort <= maxChanceShort
   let best = processedCandidates[0];
   processedCandidates.forEach((c: any) => {
-    // If the candidate stays within the safety limit
     if (c.chanceShort <= maxChanceShort) {
       if (best.chanceShort > maxChanceShort || c.typical > best.typical) {
         best = c;
@@ -92,7 +109,7 @@ export async function POST(req: Request) {
     });
   }
   
-  // Count how often recommended beats the other candidate
+  // Count how often recommended beats the other candidate in the same run
   const other = processedCandidates.find(c => c.id !== best.id) || best;
   let wins = 0;
   for (let r = 0; r < RUNS; r++) {
